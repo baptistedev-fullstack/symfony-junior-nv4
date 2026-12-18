@@ -12,6 +12,7 @@ use App\Photo\PhotoStorage;
 use App\Photo\Visibility;
 use App\Repository\AlbumRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\DatePoint;
@@ -107,12 +108,18 @@ final class AdminAlbumController extends AbstractController
 
         return 'delete-photo-'.$photo->getId()->toRfc4122();
     })]
-    public function deletePhoto(Photo $photo, EntityManagerInterface $entityManager, PhotoStorage $storage): Response
+    public function deletePhoto(Photo $photo, EntityManagerInterface $entityManager, PhotoStorage $storage, LoggerInterface $logger): Response
     {
         $slug = $photo->getAlbum()->getSlug();
         $entityManager->remove($photo);
         $entityManager->flush();
-        $storage->delete($photo);
+
+        try {
+            $storage->delete($photo);
+        } catch (\RuntimeException $exception) {
+            // La photo n'existe plus pour le site ; le fichier restant sera retiré par le nettoyage nocturne.
+            $logger->warning('Fichier de la photo supprimée {photo} resté sur le disque : {error}', ['photo' => $photo->getId()->toRfc4122(), 'error' => $exception->getMessage()]);
+        }
 
         $this->addFlash('success', 'Photo supprimée.');
 

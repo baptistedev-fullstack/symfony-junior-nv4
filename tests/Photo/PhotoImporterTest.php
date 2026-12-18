@@ -139,6 +139,9 @@ final class PhotoImporterTest extends KernelTestCase
 
     public function testFailedCleanupDoesNotHideTheFlushError(): void
     {
+        if (\function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            $this->markTestSkipped('root ignore les droits des dossiers : chmod 0555 n\'empêche pas la suppression.');
+        }
         $failure = new \RuntimeException('La base ne répond plus.');
         $storage = static::getContainer()->get(PhotoStorage::class);
         $lockedDir = null;

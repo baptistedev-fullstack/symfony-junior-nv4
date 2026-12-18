@@ -4,10 +4,12 @@ namespace App\Tests\Controller;
 
 use App\Entity\Album;
 use App\Entity\Photo;
+use App\Photo\PhotoStorage;
 use App\Repository\PhotoRepository;
 use App\Tests\GalleryTrait;
 use App\Tests\ImageFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\AbstractLogger;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -150,13 +152,32 @@ final class UploadTest extends WebTestCase
     public function testTooLargeForPhpIsExplained(): void
     {
         // PHP a jeté le corps de la requête : le formulaire arrive sans champ, ni fichier, ni jeton.
-        $this->client->request('POST', self::URL, server: ['CONTENT_LENGTH' => (string) (60 * 1024 * 1024)] + self::SAME_ORIGIN);
+        // Un octet de plus que la limite, quelle que soit sa valeur (8M sur l'hôte, 64M dans Docker).
+        $this->client->request('POST', self::URL, server: ['CONTENT_LENGTH' => (string) (self::postMaxSize() + 1)] + self::SAME_ORIGIN);
 
         $this->assertResponseStatusCodeSame(422);
         $max = strtoupper(trim((string) \ini_get('post_max_size')));
         $this->assertSelectorTextSame('.form-errors li', 'Erreur : L\'envoi dépasse la taille permise par le serveur ('.$max.'). Envoyez moins de photos à la fois.');
         $this->assertSelectorTextNotContains('main', self::EXPIRED);
         $this->assertSame(0, $this->countPhotos());
+    }
+
+    /**
+     * post_max_size en octets : « 8M » donne 8 388 608.
+     */
+    private static function postMaxSize(): int
+    {
+        $value = strtoupper(trim((string) \ini_get('post_max_size')));
+        $multiplier = match (substr($value, -1)) {
+            'K' => 1024,
+            'M' => 1024 ** 2,
+            'G' => 1024 ** 3,
+            default => 1,
+        };
+        $bytes = (int) rtrim($value, 'KMG') * $multiplier;
+        self::assertGreaterThan(0, $bytes, 'post_max_size doit avoir une limite.');
+
+        return $bytes;
     }
 
     public function testVisitorCannotUpload(): void
@@ -225,5 +246,47 @@ final class UploadTest extends WebTestCase
         foreach ($this->storedFiles() as $file) {
             $this->assertStringContainsString($kept->getId()->toRfc4122(), $file);
         }
+    }
+
+    /**
+     * La ligne est déjà supprimée : un fichier impossible à effacer ne doit pas donner une page 500.
+     * Le nettoyage nocturne le retirera ; le journal dit lequel.
+     */
+    public function testDeleteGoesOnWhenAFileCannotBeRemoved(): void
+    {
+        if (\function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            $this->markTestSkipped('root ignore les droits des dossiers : chmod 0555 n\'empêche pas la suppression.');
+        }
+        $photo = $this->addPhoto($this->album);
+        $lockedDir = \dirname(static::getContainer()->get(PhotoStorage::class)->originalPath($photo));
+        $logger = new class extends AbstractLogger {
+            /** @var list<string> */
+            public array $lines = [];
+
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                $this->lines[] = $level.' '.$message.' '.json_encode($context);
+            }
+        };
+        // Un noyau neuf : celui du début du test a déjà créé son journal, qu'on ne peut plus remplacer.
+        static::ensureKernelShutdown();
+        $this->client = static::createClient();
+        // Deux requêtes sur le même noyau : le journal remplacé sert aussi à la seconde.
+        $this->client->disableReboot();
+        $this->logIn($this->client);
+        static::getContainer()->set('logger', $logger);
+        $this->client->request('GET', '/photos/'.$photo->getId());
+
+        chmod($lockedDir, 0o555);
+        try {
+            $this->client->submitForm('Supprimer cette photo');
+        } finally {
+            chmod($lockedDir, 0o775);
+        }
+
+        $this->assertResponseRedirects('/albums/bord-de-mer', 303);
+        $this->assertSame(0, $this->countPhotos());
+        $warnings = preg_grep('/^warning .*'.$photo->getId().'/', $logger->lines);
+        $this->assertCount(1, $warnings ?: [], implode("\n", $logger->lines));
     }
 }
