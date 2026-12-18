@@ -89,6 +89,41 @@ final class ImageProcessorTest extends TestCase
         $this->assertSame([1000, 500], \array_slice((array) getimagesizefromstring($notEnlarged), 0, 2));
     }
 
+    /**
+     * Des octets en trop entre deux segments : libjpeg les signale et les saute. Certains appareils et logiciels
+     * en écrivent ; la photo est entière et doit être gardée.
+     */
+    public function testJpegWithExtraBytesBetweenSegmentsIsAccepted(): void
+    {
+        $bytes = (string) file_get_contents(ImageFactory::jpeg(400, 300));
+        // GD écrit SOI (2 octets), puis le segment APP0 : marqueur (2 octets) et longueur (2 octets, marqueur exclu).
+        $afterApp0 = 4 + (int) unpack('n', $bytes, 4)[1];
+        $path = ImageFactory::rename(ImageFactory::empty(), 'appareil.jpg');
+        file_put_contents($path, substr($bytes, 0, $afterApp0)."\0\0".substr($bytes, $afterApp0));
+
+        $image = new ImageProcessor()->process($path);
+
+        $this->assertSame([400, 300], [$image->width, $image->height]);
+    }
+
+    /**
+     * Un profil de couleur ICC illisible : libpng avertit, mais les pixels sont entiers. Le profil disparaît au ré-encodage.
+     */
+    public function testPngWithBrokenColorProfileIsAccepted(): void
+    {
+        $bytes = (string) file_get_contents(ImageFactory::png(400, 300));
+        $data = "ICC Profile\0\0".'pas du zlib';
+        $iccp = pack('N', \strlen($data)).'iCCP'.$data.pack('N', crc32('iCCP'.$data));
+        $path = ImageFactory::rename(ImageFactory::empty(), 'export.png');
+        // Juste après la signature (8 octets) et le segment IHDR (25 octets).
+        file_put_contents($path, substr($bytes, 0, 33).$iccp.substr($bytes, 33));
+
+        $image = new ImageProcessor()->process($path);
+
+        $this->assertSame([400, 300], [$image->width, $image->height]);
+        $this->assertStringNotContainsString('iCCP', $image->bytes);
+    }
+
     #[DataProvider('truncatedLengths')]
     public function testUnreadableFileIsRejected(float $keptPart): void
     {

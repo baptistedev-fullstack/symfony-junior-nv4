@@ -65,30 +65,61 @@ class ImageProcessor
         };
     }
 
+    /**
+     * Un PNG ou un WebP tronqué ne se décode pas du tout : seul le résultat compte. Un avertissement de libpng
+     * (profil de couleur ICC mal formé, par exemple) n'empêche pas de garder les pixels.
+     */
     private function decode(string $path, ImageFormat $format): \GdImage
     {
-        // Par défaut, GD complète en gris un JPEG tronqué sans rien dire : on lui demande de le signaler.
-        $ignoreJpegWarnings = ini_set('gd.jpeg_ignore_warning', '0');
-        $warnings = [];
+        $image = match ($format) {
+            ImageFormat::Jpeg => $this->decodeJpeg($path),
+            ImageFormat::Png => $this->quietly(static fn (): \GdImage|false => imagecreatefrompng($path)),
+            ImageFormat::Webp => $this->quietly(static fn (): \GdImage|false => imagecreatefromwebp($path)),
+        };
 
-        try {
-            $image = $this->quietly(static fn (): \GdImage|false => match ($format) {
-                ImageFormat::Jpeg => imagecreatefromjpeg($path),
-                ImageFormat::Png => imagecreatefrompng($path),
-                ImageFormat::Webp => imagecreatefromwebp($path),
-            }, $warnings);
-        } finally {
-            if (false !== $ignoreJpegWarnings) {
-                ini_set('gd.jpeg_ignore_warning', $ignoreJpegWarnings);
-            }
-        }
-
-        // Un fichier tronqué se décode à moitié, avec un avertissement : on le refuse.
-        if (!$image instanceof \GdImage || [] !== $warnings) {
+        if (!$image instanceof \GdImage) {
             throw new PhotoRejected(self::UNREADABLE);
         }
 
         return $image;
+    }
+
+    /**
+     * Refuse un JPEG tronqué, et lui seul. Par défaut, GD complète en gris un JPEG tronqué sans rien dire :
+     * on lui demande donc de signaler les défauts (gd.jpeg_ignore_warning=0).
+     *
+     * Les autres défauts que libjpeg corrige, comme des octets en trop entre deux segments (photos de certains
+     * appareils ou logiciels), ne sont pas un refus. Le GD du système décode l'image et avertit. Le GD fourni
+     * avec PHP (celui de l'image Docker) abandonne au premier défaut signalé : on relit alors l'image en
+     * ignorant les défauts.
+     */
+    private function decodeJpeg(string $path): \GdImage|false
+    {
+        $previous = ini_get('gd.jpeg_ignore_warning');
+        $warnings = [];
+
+        try {
+            ini_set('gd.jpeg_ignore_warning', '0');
+            $image = $this->quietly(static fn (): \GdImage|false => imagecreatefromjpeg($path), $warnings);
+
+            foreach ($warnings as $warning) {
+                // Le texte de libjpeg (JWRN_JPEG_EOF), le même dans libjpeg-turbo.
+                if (str_contains($warning, 'Premature end of JPEG file')) {
+                    return false;
+                }
+            }
+
+            if (!$image instanceof \GdImage) {
+                ini_set('gd.jpeg_ignore_warning', '1');
+                $image = $this->quietly(static fn (): \GdImage|false => imagecreatefromjpeg($path));
+            }
+
+            return $image;
+        } finally {
+            if (false !== $previous) {
+                ini_set('gd.jpeg_ignore_warning', $previous);
+            }
+        }
     }
 
     /**
