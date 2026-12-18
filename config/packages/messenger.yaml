@@ -10,6 +10,8 @@ messenger:
         #     dsn: 'doctrine://default?queue_name=failed'
         #     sign: true
         sync: 'sync://'
+        # Le transport du Scheduler (scheduler_default) existe sans être déclaré ici : le worker lance
+        # « php bin/console messenger:consume scheduler_default » et exécute app:storage:cleanup chaque nuit en prod.
 
     routing:
         # Route your messages to the transports
