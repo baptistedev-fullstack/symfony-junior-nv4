@@ -45,7 +45,13 @@ class CleanupStorageCommand
         $bytes = 0;
         $blocked = 0;
         foreach ($this->orphans->find($olderThan) as $file) {
-            $size = (int) $file->getSize();
+            try {
+                $size = (int) $file->getSize();
+            } catch (\RuntimeException) {
+                // Disparu entre la recherche et la suppression : il n'y a plus rien à nettoyer.
+                continue;
+            }
+
             if (!$dryRun && !@unlink($file->getPathname()) && is_file($file->getPathname())) {
                 ++$blocked;
 

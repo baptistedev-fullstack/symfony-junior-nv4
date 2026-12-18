@@ -11,6 +11,7 @@ use App\Photo\ThumbnailSize;
 use App\Photo\Visibility;
 use App\Tests\ImageFactory;
 use App\Tests\StorageTrait;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\DatePoint;
@@ -86,6 +87,35 @@ final class OrphanFinderTest extends KernelTestCase
     public function testNothingIsFoundWithoutStorage(): void
     {
         $this->assertSame([], $this->found());
+    }
+
+    public function testFileVanishingDuringTheScanIsIgnored(): void
+    {
+        $orphan = $this->orphanOriginal('-2 hours');
+        $vanishing = new class(\sprintf('%s/originals/ab/%s.jpg', $this->storageDir(), Uuid::v7()->toRfc4122())) extends \SplFileInfo {
+            public function isFile(): bool
+            {
+                return true;
+            }
+        };
+        $real = static::getContainer()->get(PhotoStorage::class);
+        $storage = new class($this->storageDir(), $vanishing, $real) extends PhotoStorage {
+            public function __construct(string $dir, private readonly \SplFileInfo $vanishing, private readonly PhotoStorage $real)
+            {
+                parent::__construct($dir);
+            }
+
+            public function files(): iterable
+            {
+                yield $this->vanishing;
+                yield from $this->real->files();
+            }
+        };
+        $finder = new OrphanFinder($storage, static::getContainer()->get(Connection::class));
+
+        $paths = array_map(static fn (\SplFileInfo $file): string => $file->getPathname(), [...$finder->find(new DatePoint(self::NOW)->modify('-1 hour'))]);
+
+        $this->assertSame([$orphan], $paths);
     }
 
     /**

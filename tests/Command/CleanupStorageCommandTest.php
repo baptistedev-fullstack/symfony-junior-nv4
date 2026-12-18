@@ -12,6 +12,7 @@ use App\Photo\Visibility;
 use App\Repository\PhotoRepository;
 use App\Tests\ImageFactory;
 use App\Tests\StorageTrait;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\DatePoint;
@@ -86,8 +87,38 @@ final class CleanupStorageCommandTest extends KernelTestCase
         $this->assertNotNull($this->entityManager()->find(Photo::class, $photo->getId()));
     }
 
+    public function testFileVanishingBeforeItsSizeIsReadDoesNotStopTheCleanup(): void
+    {
+        $old = $this->plant('-2 hours', 5);
+        $gone = new \SplFileInfo($this->storageDir().'/originals/ab/'.Uuid::v7()->toRfc4122().'.jpg');
+        $container = static::getContainer();
+        $finder = new class($container->get(PhotoStorage::class), $container->get(Connection::class), [$gone, new \SplFileInfo($old)]) extends OrphanFinder {
+            /** @param list<\SplFileInfo> $files */
+            public function __construct(PhotoStorage $storage, Connection $connection, private readonly array $files)
+            {
+                parent::__construct($storage, $connection);
+            }
+
+            public function find(DatePoint $olderThan): iterable
+            {
+                return $this->files;
+            }
+        };
+
+        $tester = $this->tester($finder);
+        $tester->execute([]);
+
+        $this->assertSame(0, $tester->getStatusCode());
+        $this->assertFileDoesNotExist($old);
+        $this->assertStringContainsString('1 fichier supprimé (5 octets)', $tester->getDisplay());
+    }
+
     public function testBlockedFileIsReportedAndFails(): void
     {
+        if (0 === posix_geteuid()) {
+            $this->markTestSkipped('En root, unlink() réussit malgré un dossier en lecture seule : le blocage ne peut pas être simulé.');
+        }
+
         $old = $this->plant('-2 hours', 5);
         $dir = \dirname($old);
         chmod($dir, 0o555);
@@ -104,12 +135,12 @@ final class CleanupStorageCommandTest extends KernelTestCase
         $this->assertStringContainsString('1 fichier n\'a pas pu être supprimé', $tester->getDisplay());
     }
 
-    private function tester(): CommandTester
+    private function tester(?OrphanFinder $finder = null): CommandTester
     {
         static::bootKernel();
         $container = static::getContainer();
         $command = new CleanupStorageCommand(
-            $container->get(OrphanFinder::class),
+            $finder ?? $container->get(OrphanFinder::class),
             $container->get(PhotoRepository::class),
             $container->get(PhotoStorage::class),
             $container->get(EntityManagerInterface::class),

@@ -41,7 +41,12 @@ class OrphanFinder
         $byId = [];
 
         foreach ($this->storage->files() as $file) {
-            if (!$file->isFile() || $file->getMTime() >= $limit) {
+            // Un fichier supprimé pendant le parcours (une photo effacée en même temps) n'est pas une raison d'arrêter le nettoyage.
+            try {
+                if (!$file->isFile() || $file->getMTime() >= $limit) {
+                    continue;
+                }
+            } catch (\RuntimeException) {
                 continue;
             }
 

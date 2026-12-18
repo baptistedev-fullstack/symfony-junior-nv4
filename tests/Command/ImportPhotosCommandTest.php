@@ -2,15 +2,20 @@
 
 namespace App\Tests\Command;
 
+use App\Command\ImportPhotosCommand;
 use App\Entity\Album;
 use App\Entity\Photo;
+use App\Photo\ImageFormat;
+use App\Photo\PhotoImporter;
 use App\Photo\Visibility;
+use App\Repository\AlbumRepository;
 use App\Tests\ImageFactory;
 use App\Tests\StorageTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\DatePoint;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Exception\InvalidFileException;
 use Symfony\Component\Console\Tester\ApplicationTester;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -125,6 +130,51 @@ final class ImportPhotosCommandTest extends KernelTestCase
 
         $this->assertSame(2, $tester->getStatusCode());
         $this->assertSame(0, $this->countAlbums());
+    }
+
+    public function testFailureWithAClosedEntityManagerStopsTheCommandClearly(): void
+    {
+        $album = new Album('Bord de mer', 'bord-de-mer', Visibility::Public, new DatePoint('2027-01-04 10:00 UTC'));
+        $albums = $this->createStub(AlbumRepository::class);
+        $albums->method('findOneBy')->willReturn($album);
+        $importer = $this->createMock(PhotoImporter::class);
+        $importer->expects($this->once())->method('import')->willThrowException(new \RuntimeException('Connexion perdue.'));
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('isOpen')->willReturn(false);
+
+        $tester = new CommandTester(new ImportPhotosCommand($importer, $albums, $entityManager, new MockClock('2027-01-04 10:00:00 UTC')));
+        $tester->execute(['album' => 'bord-de-mer', 'files' => [ImageFactory::jpeg(40, 30), ImageFactory::jpeg(41, 30), ImageFactory::jpeg(42, 30)]]);
+
+        $this->assertSame(1, $tester->getStatusCode());
+        $display = $tester->getDisplay();
+        $this->assertStringContainsString('[ÉCHEC] 1/3 : Connexion perdue.', $display);
+        $this->assertStringContainsString('les 2 fichiers suivants', $display);
+        $this->assertStringNotContainsString('2/3', $display);
+    }
+
+    public function testFailureWithAnOpenEntityManagerKeepsGoing(): void
+    {
+        $album = new Album('Bord de mer', 'bord-de-mer', Visibility::Public, new DatePoint('2027-01-04 10:00 UTC'));
+        $albums = $this->createStub(AlbumRepository::class);
+        $albums->method('findOneBy')->willReturn($album);
+        $importer = $this->createMock(PhotoImporter::class);
+        $importer->expects($this->exactly(2))->method('import')->willReturnCallback(static function (Album $album, \SplFileInfo $file): Photo {
+            static $calls = 0;
+            if (1 === ++$calls) {
+                throw new \RuntimeException('Disque plein.');
+            }
+
+            return new Photo($album, ImageFormat::Jpeg, 1, 1, 1, 'x', new DatePoint('2027-01-04 10:00 UTC'));
+        });
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('isOpen')->willReturn(true);
+
+        $tester = new CommandTester(new ImportPhotosCommand($importer, $albums, $entityManager, new MockClock('2027-01-04 10:00:00 UTC')));
+        $tester->execute(['album' => 'bord-de-mer', 'files' => [ImageFactory::jpeg(40, 30), ImageFactory::jpeg(41, 30)]]);
+
+        $this->assertSame(1, $tester->getStatusCode());
+        $this->assertStringContainsString('[ÉCHEC] 1/2 : Disque plein.', $tester->getDisplay());
+        $this->assertStringContainsString('[OK] 2/2', $tester->getDisplay());
     }
 
     public function testMissingPathIsExplained(): void
