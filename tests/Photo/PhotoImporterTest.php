@@ -86,6 +86,7 @@ final class PhotoImporterTest extends KernelTestCase
         yield 'PHP renommé en .jpg' => [static fn (): string => ImageFactory::phpRenamed(), 'Ce fichier n\'est pas une image JPEG, PNG ou WebP.'];
         yield 'PNG nommé .jpg' => [static fn (): string => ImageFactory::rename(ImageFactory::png(), 'photo.jpg'), 'Ce fichier n\'est pas une image JPEG, PNG ou WebP.'];
         yield 'texte nommé .txt' => [static fn (): string => ImageFactory::rename(ImageFactory::phpRenamed(), 'notes.txt'), 'Ce fichier n\'est pas une image JPEG, PNG ou WebP.'];
+        yield 'JPEG tronqué' => [static fn (): string => self::truncatedJpeg(), 'Ce fichier est vide ou abîmé.'];
         yield 'fichier vide' => [static fn (): string => ImageFactory::empty(), 'Ce fichier est vide ou abîmé.'];
         yield '144 millions de pixels' => [static fn (): string => ImageFactory::huge(), 'Cette image est trop grande : 40 millions de pixels au plus.'];
     }
@@ -136,6 +137,33 @@ final class PhotoImporterTest extends KernelTestCase
         $this->assertSame([], $this->storedFiles());
     }
 
+    public function testFailedCleanupDoesNotHideTheFlushError(): void
+    {
+        $failure = new \RuntimeException('La base ne répond plus.');
+        $storage = static::getContainer()->get(PhotoStorage::class);
+        $lockedDir = null;
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('persist')->willReturnCallback(static function (Photo $photo) use ($storage, &$lockedDir): void {
+            // Dossier de l'original en lecture seule : unlink() y échouera.
+            $lockedDir = \dirname($storage->originalPath($photo));
+            chmod($lockedDir, 0o555);
+        });
+        $entityManager->method('flush')->willThrowException($failure);
+
+        try {
+            $this->importer(entityManager: $entityManager)->import($this->album(), InputFile::fromPath(ImageFactory::jpeg()));
+            $this->fail('L\'échec de flush() aurait dû remonter.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame($failure, $exception);
+        } finally {
+            if (null !== $lockedDir) {
+                chmod($lockedDir, 0o775);
+            }
+        }
+
+        $this->assertNotNull($lockedDir);
+    }
+
     public function testOriginalNameIsKeptNowhere(): void
     {
         $path = ImageFactory::rename(ImageFactory::jpeg(), 'secret-nom.jpg');
@@ -154,6 +182,15 @@ final class PhotoImporterTest extends KernelTestCase
             $this->assertStringNotContainsString('secret-nom', (string) file_get_contents($file));
         }
         $this->assertCount(3, $this->storedFiles());
+    }
+
+    private static function truncatedJpeg(): string
+    {
+        $bytes = (string) file_get_contents(ImageFactory::jpeg(400, 300));
+        $path = ImageFactory::rename(ImageFactory::empty(), 'tronque.jpg');
+        file_put_contents($path, substr($bytes, 0, (int) (\strlen($bytes) * 0.7)));
+
+        return $path;
     }
 
     private function importer(?ImageProcessor $processor = null, ?EntityManagerInterface $entityManager = null): PhotoImporter

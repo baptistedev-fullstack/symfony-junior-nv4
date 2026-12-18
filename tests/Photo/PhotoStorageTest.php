@@ -27,7 +27,7 @@ final class PhotoStorageTest extends KernelTestCase
         $id = $photo->getId()->toRfc4122();
         $storage = static::getContainer()->get(PhotoStorage::class);
 
-        $this->assertSame($this->storageDir().'/originals/'.substr($id, 0, 2).'/'.$id.'.png', $storage->originalPath($photo));
+        $this->assertSame($this->storageDir().'/originals/'.substr($id, -2).'/'.$id.'.png', $storage->originalPath($photo));
         $this->assertSame($this->storageDir().'/thumbnails/small/'.$id.'.webp', $storage->thumbnailPath($photo, ThumbnailSize::Small));
         $this->assertSame($this->storageDir().'/thumbnails/large/'.$id.'.webp', $storage->thumbnailPath($photo, ThumbnailSize::Large));
     }
@@ -42,6 +42,17 @@ final class PhotoStorageTest extends KernelTestCase
         $this->assertSame([$storage->originalPath($photo)], $this->storedFiles());
         $this->assertSame('octets', file_get_contents($storage->originalPath($photo)));
         $this->assertSame([$storage->originalPath($photo)], array_map(static fn (\SplFileInfo $file): string => $file->getPathname(), [...$storage->files()]));
+    }
+
+    public function testWrittenFileIsReadableByOtherUsers(): void
+    {
+        // tempnam() crée le fichier en 0600 : le serveur web ne pourrait pas lire ce qu'écrit la commande sous un autre compte.
+        $photo = $this->photo();
+        $storage = static::getContainer()->get(PhotoStorage::class);
+
+        $storage->write($storage->originalPath($photo), 'octets');
+
+        $this->assertSame(0o644, fileperms($storage->originalPath($photo)) & 0o777);
     }
 
     public function testDeleteIsQuietWhenFilesAreMissing(): void

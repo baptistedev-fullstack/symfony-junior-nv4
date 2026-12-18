@@ -79,10 +79,14 @@ final class ImageProcessorTest extends TestCase
 
         $reduced = $processor->thumbnail(ImageFactory::jpeg(1000, 500), ThumbnailSize::Small);
         $small = $processor->thumbnail(ImageFactory::jpeg(40, 30), ThumbnailSize::Small);
+        $large = $processor->thumbnail(ImageFactory::jpeg(2000, 1000), ThumbnailSize::Large);
+        $notEnlarged = $processor->thumbnail(ImageFactory::jpeg(1000, 500), ThumbnailSize::Large);
 
         $this->assertSame('image/webp', new \finfo(\FILEINFO_MIME_TYPE)->buffer($reduced));
         $this->assertSame([400, 200], \array_slice((array) getimagesizefromstring($reduced), 0, 2));
         $this->assertSame([40, 30], \array_slice((array) getimagesizefromstring($small), 0, 2));
+        $this->assertSame([1600, 800], \array_slice((array) getimagesizefromstring($large), 0, 2));
+        $this->assertSame([1000, 500], \array_slice((array) getimagesizefromstring($notEnlarged), 0, 2));
     }
 
     #[DataProvider('truncatedLengths')]

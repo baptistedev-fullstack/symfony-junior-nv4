@@ -66,7 +66,10 @@ class AppFixtures extends Fixture
         imagefilledrectangle($image, 0, 0, 1199, 799, $this->color($image, $background));
         imagefilledrectangle($image, 0, 500, 1199, 620, $this->color($image, $stripe));
 
-        $path = tempnam(sys_get_temp_dir(), 'fixture-').'.jpg';
+        // tempnam() crée un fichier vide sans extension : on le remplace par le même nom suivi de .jpg.
+        $temporary = tempnam(sys_get_temp_dir(), 'fixture-');
+        unlink($temporary);
+        $path = $temporary.'.jpg';
         imagejpeg($image, $path, 90);
 
         return $path;

@@ -60,8 +60,12 @@ class PhotoImporter
             $this->entityManager->persist($photo);
             $this->entityManager->flush();
         } catch (\Throwable $exception) {
-            // Pas de fichier sans ligne en base.
-            $this->storage->delete($photo);
+            // Pas de fichier sans ligne en base. Si la suppression échoue, l'erreur d'origine reste la plus utile :
+            // le nettoyage nocturne retirera les fichiers restés sans ligne.
+            try {
+                $this->storage->delete($photo);
+            } catch (\RuntimeException) {
+            }
 
             throw $exception;
         }

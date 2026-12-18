@@ -7,7 +7,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Range les fichiers des photos hors de public/ :
- * originals/{deux premiers caractères}/{uuid}.{ext} et thumbnails/{taille}/{uuid}.webp.
+ * originals/{deux derniers caractères}/{uuid}.{ext} et thumbnails/{taille}/{uuid}.webp.
  */
 class PhotoStorage
 {
@@ -21,7 +21,8 @@ class PhotoStorage
     {
         $id = $photo->getId()->toRfc4122();
 
-        return \sprintf('%s/originals/%s/%s.%s', $this->storageDir, substr($id, 0, 2), $id, $photo->getFormat()->extension());
+        // Les derniers caractères d'un UUID v7 sont aléatoires et répartissent les fichiers ; les premiers sont l'horodatage.
+        return \sprintf('%s/originals/%s/%s.%s', $this->storageDir, substr($id, -2), $id, $photo->getFormat()->extension());
     }
 
     public function thumbnailPath(Photo $photo, ThumbnailSize $size): string
@@ -45,7 +46,8 @@ class PhotoStorage
             throw new \RuntimeException(\sprintf('Impossible d\'écrire dans "%s".', $dir));
         }
 
-        if (false === file_put_contents($temporary, $bytes) || !rename($temporary, $path)) {
+        // tempnam() crée le fichier en 0600 : le serveur web doit pouvoir lire ce qu'écrit la commande.
+        if (false === file_put_contents($temporary, $bytes) || !chmod($temporary, 0o644) || !rename($temporary, $path)) {
             @unlink($temporary);
 
             throw new \RuntimeException(\sprintf('Impossible d\'écrire "%s".', $path));
@@ -54,6 +56,8 @@ class PhotoStorage
 
     /**
      * Supprime l'original et les miniatures ; un fichier déjà absent n'est pas une erreur.
+     *
+     * @throws \RuntimeException si un fichier présent n'a pas pu être supprimé
      */
     public function delete(Photo $photo): void
     {
@@ -63,8 +67,8 @@ class PhotoStorage
         }
 
         foreach ($paths as $path) {
-            if (is_file($path)) {
-                unlink($path);
+            if (is_file($path) && !@unlink($path) && is_file($path)) {
+                throw new \RuntimeException(\sprintf('Impossible de supprimer "%s".', $path));
             }
         }
     }
