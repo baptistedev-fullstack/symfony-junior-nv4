@@ -1,0 +1,9 @@
+{# Aussi pour un album privé demandé par un visiteur : la même page qu'une adresse inconnue (voir AlbumVoter). #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Page introuvable{% endblock %}
+
+{% block body %}
+    <h1>Cette page n'existe pas.</h1>
+    <p><a href="{{ path('app_gallery_index') }}">Voir la galerie</a></p>
+{% endblock %}

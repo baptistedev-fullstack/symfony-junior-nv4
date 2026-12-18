@@ -1,0 +1,20 @@
+{# Page autonome : elle doit s'afficher même si la session, la base ou un gabarit commun est en panne.
+   Elle sert pour toutes les erreurs sauf 404 et 429 (400, 405, 500…) et n'affiche aucun détail technique. #}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Erreur - Galerie photo</title>
+        <style>
+            body { max-width: 40rem; margin: 0 auto; padding: 1rem; font-family: system-ui, sans-serif; line-height: 1.5; }
+            a { color: #0b5cad; }
+        </style>
+    </head>
+    <body>
+        <main>
+            <h1>Une erreur est survenue.</h1>
+            <p><a href="/">Voir la galerie</a></p>
+        </main>
+    </body>
+</html>

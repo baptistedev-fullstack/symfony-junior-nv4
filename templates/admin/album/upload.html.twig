@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ajouter des photos - {{ album.title }}{% endblock %}
+
+{% block body %}
+    <h1>Ajouter des photos à « {{ album.title }} »</h1>
+
+    {% if refusals is not empty %}
+        <div class="alert" role="alert">
+            {% if added > 0 %}
+                <p>{{ added == 1 ? '1 photo ajoutée.' : added ~ ' photos ajoutées.' }}</p>
+            {% endif %}
+            <p>{{ refusals|length == 1 ? 'Ce fichier a été refusé :' : 'Ces fichiers ont été refusés :' }}</p>
+            <ul class="upload-errors">
+                {% for refusal in refusals %}
+                    <li>{{ refusal }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button type="submit">Envoyer</button>
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('app_gallery_album', {slug: album.slug}) }}">Voir l'album</a></p>
+{% endblock %}

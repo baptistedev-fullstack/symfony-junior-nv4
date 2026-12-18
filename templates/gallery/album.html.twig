@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ album.title }}{% endblock %}
+
+{% block body %}
+    <h1>{{ album.title }}</h1>
+    {% if album.visibility.value == 'private' %}
+        <p><span class="badge">Album privé</span></p>
+    {% endif %}
+    {% if is_granted('ROLE_PHOTOGRAPHER') %}
+        <p><a href="{{ path('app_admin_album_upload', {slug: album.slug}) }}">Ajouter des photos</a></p>
+    {% endif %}
+
+    {% if photos is empty %}
+        <p>Aucune photo pour l'instant.</p>
+    {% else %}
+        <ul class="grid">
+            {% for photo in photos %}
+                <li class="card">
+                    <figure>
+                        <a href="{{ path('app_gallery_photo', {id: photo.id}) }}">
+                            {{ include('gallery/_thumbnail.html.twig', {photo: photo, position: loop.index}) }}
+                        </a>
+                        {% if photo.caption %}
+                            <figcaption>{{ photo.caption }}</figcaption>
+                        {% endif %}
+                    </figure>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <p><a href="{{ path('app_gallery_index') }}">Tous les albums</a></p>
+{% endblock %}

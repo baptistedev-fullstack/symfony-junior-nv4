@@ -91,6 +91,12 @@ class PhotoImporter
                 disallowEmptyMessage: self::UNREADABLE,
                 uploadIniSizeErrorMessage: self::TOO_HEAVY,
                 uploadFormSizeErrorMessage: self::TOO_HEAVY,
+                // Les autres erreurs d'envoi de PHP : fichier partiel, absent, dossier temporaire manquant…
+                uploadPartialErrorMessage: self::UNREADABLE,
+                uploadNoFileErrorMessage: self::UNREADABLE,
+                uploadNoTmpDirErrorMessage: self::UNREADABLE,
+                uploadCantWriteErrorMessage: self::UNREADABLE,
+                uploadExtensionErrorMessage: self::UNREADABLE,
                 uploadErrorMessage: self::UNREADABLE,
             ),
             // Lit seulement l'en-tête : une image géante est refusée avant que GD ne la décode.

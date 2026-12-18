@@ -15,4 +15,17 @@ class AlbumRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Album::class);
     }
+
+    /**
+     * @return list<Album> du plus récent au plus ancien
+     */
+    public function findNewestFirst(): array
+    {
+        return $this->findBy([], ['createdAt' => 'DESC', 'id' => 'DESC']);
+    }
+
+    public function slugExists(string $slug): bool
+    {
+        return null !== $this->findOneBy(['slug' => $slug]);
+    }
 }

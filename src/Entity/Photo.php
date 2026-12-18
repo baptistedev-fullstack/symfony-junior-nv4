@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Photo\ImageFormat;
+use App\Photo\ThumbnailSize;
 use App\Repository\PhotoRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
@@ -89,6 +90,14 @@ class Photo
     public function getCreatedAt(): DatePoint
     {
         return $this->createdAt;
+    }
+
+    /**
+     * Largeur réelle de la miniature : le navigateur choisit dans srcset d'après elle.
+     */
+    public function thumbnailWidth(ThumbnailSize $size): int
+    {
+        return $size->fit($this->width, $this->height)[0];
     }
 
     /**

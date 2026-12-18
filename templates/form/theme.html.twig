@@ -1,0 +1,30 @@
+{#
+ # Thème commun à tous les formulaires (twig.form_themes).
+ # Il étend le thème de Symfony et ne redéfinit que ce qui change :
+ # - form_row_render : la ligne d'un champ (la logique ARIA de form_row est conservée :
+ #   aria-invalid, et aria-describedby qui cite l'aide et chaque erreur) ;
+ # - form_errors : les erreurs.
+ #}
+{% extends 'form_div_layout.html.twig' %}
+
+{% block form_row_render -%}
+    {%- set row_class = 'field' ~ (errors|length > 0 ? ' field-invalid' : '') -%}
+    {%- set row_attr = row_attr|merge({class: (row_attr.class|default('') ~ ' ' ~ row_class)|trim}) -%}
+    <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_errors(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_help(form) -}}
+    </div>
+{%- endblock form_row_render %}
+
+{% block form_errors -%}
+    {%- if errors|length > 0 -%}
+        {# Le formulaire entier (jeton expiré, formulaire invalide…) est annoncé tout de suite. #}
+        <ul class="form-errors"{% if form.parent is null %} role="alert"{% endif %}>
+            {%- for error in errors -%}
+                <li id="{{ id ~ '_error' ~ loop.index }}"><span class="error-label">Erreur :</span> {{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock form_errors %}

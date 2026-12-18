@@ -37,10 +37,10 @@ class ImageProcessor
         $image = $this->decode($originalPath, $this->detect($originalPath));
         $width = imagesx($image);
         $height = imagesy($image);
-        $scale = $size->maxSide() / max($width, $height);
+        [$thumbnailWidth, $thumbnailHeight] = $size->fit($width, $height);
 
-        if ($scale < 1) {
-            $thumbnail = imagecreatetruecolor(max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
+        if ([$thumbnailWidth, $thumbnailHeight] !== [$width, $height]) {
+            $thumbnail = imagecreatetruecolor($thumbnailWidth, $thumbnailHeight);
             // Garde la transparence d'un PNG ou d'un WebP.
             imagealphablending($thumbnail, false);
             imagecopyresampled($thumbnail, $image, 0, 0, 0, 0, imagesx($thumbnail), imagesy($thumbnail), $width, $height);
