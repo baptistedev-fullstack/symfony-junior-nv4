@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../schema.json
+rate_limiter:
+    # Envois de photos (voir AdminAlbumController::upload()), même connecté : un garde-fou si le compte est volé.
+    photo_upload:
+        policy: sliding_window
+        limit: 30
+        interval: '1 hour'

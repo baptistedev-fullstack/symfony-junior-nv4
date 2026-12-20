@@ -1,0 +1,191 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: app
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: '!ChangeMe!'
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -d app -U app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # La base de la CI, jetable. Les tests utilisent app_test : Doctrine ajoute le suffixe _test.
+      DATABASE_URL: 'postgresql://app:!ChangeMe!@127.0.0.1:5432/app?serverVersion=16&charset=utf8'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          # gd décode et ré-encode les photos, exif lit leur orientation.
+          extensions: intl, pdo_pgsql, gd, exif
+          tools: composer
+          # pcov mesure la couverture des tests, plus vite que Xdebug.
+          coverage: pcov
+
+      - name: Vérifier GD
+        run: |
+          php -r '$gd = gd_info(); foreach (["JPEG Support", "PNG Support", "WebP Support"] as $f) { if (true !== ($gd[$f] ?? false)) { fwrite(STDERR, "GD sans $f\n"); exit(1); } } echo $gd["GD Version"], " : JPEG, PNG et WebP\n";'
+
+      - name: Repérer le cache Composer
+        id: composer-cache
+        run: |
+          dir=$(composer config cache-files-dir)
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      - name: Restaurer le cache Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Valider composer.json
+        run: composer validate --strict
+
+      - name: Installer les dépendances
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Linter la configuration YAML
+        run: php bin/console lint:yaml config
+
+      - name: Linter les templates Twig
+        run: php bin/console lint:twig templates
+
+      - name: Linter le conteneur
+        run: php bin/console lint:container
+
+      - name: Vérifier le style du code
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff
+
+      # PHPStan lit le conteneur compilé en développement : il doit exister avant l'analyse.
+      - name: Chauffer le cache
+        run: php bin/console cache:warmup
+
+      - name: Analyser le code avec PHPStan
+        # La limite par défaut, 128 Mo, est dépassée.
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+
+      # Le nettoyage nocturne (#[AsCronTask(..., env: 'prod')]) n'existe qu'en prod : jamais en dev, ni dans Docker.
+      - name: Comparer la planification en dev et en prod
+        run: |
+          php bin/console debug:scheduler > var/scheduler-dev.txt
+          php bin/console debug:scheduler --env=prod > var/scheduler-prod.txt
+          cat var/scheduler-dev.txt var/scheduler-prod.txt
+          if grep -q 'app:storage:cleanup' var/scheduler-dev.txt; then
+            echo "ÉCHEC : la tâche de nettoyage est planifiée en dev." >&2
+            exit 1
+          fi
+          if ! grep -q '15 3 \* \* \* .*(app:storage:cleanup)' var/scheduler-prod.txt; then
+            echo "ÉCHEC : la tâche de nettoyage n'est pas planifiée en prod à 3 h 15." >&2
+            exit 1
+          fi
+
+      - name: Créer la base de test
+        run: php bin/console doctrine:database:create --env=test --if-not-exists
+
+      - name: Appliquer les migrations
+        run: php bin/console doctrine:migrations:migrate --env=test --no-interaction
+
+      # Sans --skip-sync : le mapping ET le schéma réel de PostgreSQL doivent s'accorder.
+      - name: Valider le schéma contre PostgreSQL
+        run: php bin/console doctrine:schema:validate --env=test
+
+      - name: Lancer les tests avec la couverture
+        run: php bin/phpunit --coverage-clover var/coverage/clover.xml
+
+      - name: Vérifier le seuil de couverture
+        run: php tests/verifier-couverture.php var/coverage/clover.xml 90
+
+      - name: Auditer les dépendances PHP
+        run: composer audit
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Le scheduler n'a besoin d'aucune table : il démarre avec le reste.
+      - name: Démarrer la base, le site et le scheduler
+        run: docker compose up -d --build --wait database app scheduler
+
+      - name: Appliquer les migrations
+        run: docker compose exec -T app php bin/console doctrine:migrations:migrate --no-interaction
+
+      - name: Vérifier le schéma contre PostgreSQL
+        run: |
+          docker compose exec -T app php bin/console doctrine:schema:validate
+          docker compose exec -T app php bin/console doctrine:migrations:up-to-date
+
+      - name: Charger les fixtures dans PostgreSQL
+        run: docker compose exec -T app php bin/console doctrine:fixtures:load --no-interaction
+
+      - name: Vérifier le site contre PostgreSQL
+        run: bash tests/verifier-postgresql.sh http://localhost:8080
+
+      - name: Vérifier les fichiers sur le vrai serveur
+        run: bash tests/verifier-fichiers.sh http://localhost:8080
+
+      - name: Arrêter le scheduler en moins de 5 secondes
+        run: |
+          debut=$(date +%s)
+          docker compose stop scheduler
+          duree=$(($(date +%s) - debut))
+          etat="$(docker inspect --format '{{.State.Status}} {{.State.ExitCode}}' "$(docker compose ps -aq scheduler)")"
+          echo "scheduler : $etat, arrêté en $duree s"
+          test "$etat" = "exited 0"
+          test "$duree" -lt 5
+
+      - name: Préparer la base de test dans le conteneur
+        run: |
+          docker compose exec -T app php bin/console doctrine:database:create --env=test --if-not-exists
+          docker compose exec -T app php bin/console doctrine:migrations:migrate --env=test --no-interaction
+
+      # Le conteneur tourne en root : les 3 tests qui bloquent un dossier par chmod sont sautés ici, et lancés
+      # dans le job quality.
+      - name: Lancer les tests dans le conteneur
+        run: docker compose exec -T app php bin/phpunit
+
+      # Les deux scripts ont supprimé ce qu'ils avaient créé : il reste les 3 albums et les 9 photos des fixtures,
+      # avec 3 fichiers chacune (l'original et deux miniatures). Les tests écrivent dans var/storage_test.
+      - name: Vérifier que les contrôles n'ont touché ni la base de l'application, ni le volume des photos
+        run: |
+          count=$(docker compose exec -T database psql -U app -d app -tA -c 'SELECT count(*) FROM album')
+          test "$count" = "3"
+          count=$(docker compose exec -T database psql -U app -d app -tA -c 'SELECT count(*) FROM photo')
+          test "$count" = "9"
+          count=$(docker compose exec -T app sh -c 'find var/storage -type f | wc -l')
+          test "$count" = "27"
+
+      # Ni nom de fichier d'origine, ni mot de passe dans ces journaux.
+      - name: Afficher les journaux en cas d'échec
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Arrêter les conteneurs
+        if: always()
+        run: docker compose down -v

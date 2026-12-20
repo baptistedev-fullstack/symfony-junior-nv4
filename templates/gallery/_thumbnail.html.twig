@@ -1,0 +1,7 @@
+{# Une miniature : la petite, ou la grande sur un écran dense. Toute adresse d'image passe par app_photo_file. #}
+{% set small = enum('App\\Photo\\ThumbnailSize').Small %}
+{% set large = enum('App\\Photo\\ThumbnailSize').Large %}
+<img src="{{ path('app_photo_file', {id: photo.id, size: 'small'}) }}"
+     srcset="{{ path('app_photo_file', {id: photo.id, size: 'small'}) }} {{ photo.thumbnailWidth(small) }}w, {{ path('app_photo_file', {id: photo.id, size: 'large'}) }} {{ photo.thumbnailWidth(large) }}w"
+     sizes="(max-width: 30rem) 100vw, 16rem"
+     width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy" alt="{{ photo.altText(position) }}">

@@ -1,0 +1,80 @@
+
+services:
+  app:
+    # La même image que le scheduler, construite une seule fois.
+    image: ${COMPOSE_PROJECT_NAME}-app
+    build: .
+    ports:
+      - "127.0.0.1:8080:80"
+    environment: &environment
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=utf8"
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - /app/vendor
+      # Un cache par conteneur : partagé, un « cache:clear » lancé ailleurs effacerait les fichiers dont le scheduler se sert.
+      - /app/var
+      # Les photos envoyées, partagées avec le scheduler, qui supprime les fichiers orphelins.
+      # Un volume nommé : elles survivent à « docker compose down », pas à « docker compose down -v ».
+      - storage:/app/var/storage
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Le site tourne en dev : la tâche planifiée (env: 'prod') n'y est pas active. Le scheduler tourne quand même,
+  # pour montrer la mise en place ; en dev, on lance le nettoyage à la main :
+  #   docker compose exec app php bin/console app:storage:cleanup
+  # Il garde l'ancien code en mémoire : après un changement, docker compose restart scheduler.
+  scheduler:
+    image: ${COMPOSE_PROJECT_NAME}-app
+    build: .
+    # S'arrête de lui-même au bout d'une heure ou de 128 Mo, et Docker le relance : la mémoire ne s'accumule pas.
+    command: php bin/console messenger:consume scheduler_default --time-limit=3600 --memory-limit=128M -v
+    restart: unless-stopped
+    environment: *environment
+    # Le contrôle de l'image appelle le serveur web, absent ici. Celui-ci prouve seulement que la console démarre
+    # avec cette configuration : messenger:stats ne sait pas compter les messages du Scheduler, et sort en 0.
+    # Si le worker s'arrête, le conteneur s'arrête avec lui. Sans aucun contrôle, « up --wait » échoue sur GitHub.
+    healthcheck:
+      test: ["CMD", "php", "bin/console", "messenger:stats", "scheduler_default"]
+      start_period: 30s
+      start_interval: 2s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - /app/vendor
+      - /app/var
+      - storage:/app/var/storage
+
+###> doctrine/doctrine-bundle ###
+  database:
+    image: postgres:${POSTGRES_VERSION:-16}-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+      # You should definitely change the password in production
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-!ChangeMe!}
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    volumes:
+      - database_data:/var/lib/postgresql/data:rw
+      # You may use a bind-mounted host directory instead, so that it is harder to accidentally remove the volume and lose all your data!
+      # - ./docker/db/data:/var/lib/postgresql/data:rw
+###< doctrine/doctrine-bundle ###
+
+volumes:
+###> doctrine/doctrine-bundle ###
+  database_data:
+###< doctrine/doctrine-bundle ###
+  storage:
+  caddy_data:
+  caddy_config:

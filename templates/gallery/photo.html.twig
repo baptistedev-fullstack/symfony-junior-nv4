@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% set album = photo.album %}
+
+{% block title %}{{ photo.altText(position) }} - {{ album.title }}{% endblock %}
+
+{% block body %}
+    <h1>{{ album.title }}</h1>
+    {% if album.visibility.value == 'private' %}
+        <p><span class="badge">Album privé</span></p>
+    {% endif %}
+
+    <figure class="photo">
+        <img src="{{ path('app_photo_file', {id: photo.id, size: 'large'}) }}" width="{{ photo.width }}" height="{{ photo.height }}" alt="{{ photo.altText(position) }}">
+        {% if photo.caption %}
+            <figcaption>{{ photo.caption }}</figcaption>
+        {% endif %}
+    </figure>
+
+    <p>
+        <a href="{{ path('app_photo_file', {id: photo.id, size: 'original'}) }}">Voir l'original ({{ photo.width }} × {{ photo.height }} pixels)</a>
+    </p>
+
+    {% if is_granted('ROLE_PHOTOGRAPHER') %}
+        <form method="post" action="{{ path('app_admin_photo_delete', {id: photo.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete-photo-' ~ photo.id) }}">
+            <button type="submit" class="danger">Supprimer cette photo</button>
+        </form>
+    {% endif %}
+
+    <p><a href="{{ path('app_gallery_album', {slug: album.slug}) }}">Retour à l'album</a></p>
+{% endblock %}

@@ -1,0 +1,10 @@
+{# Trop d'envois de photos en une heure (limiteur « photo_upload »). #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Trop d'envois{% endblock %}
+
+{% block body %}
+    <h1>Trop d'envois.</h1>
+    <p>Ces photos ne sont pas enregistrées. Réessayez dans une heure.</p>
+    <p><a href="{{ path('app_gallery_index') }}">Voir la galerie</a></p>
+{% endblock %}

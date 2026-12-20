@@ -1,0 +1,205 @@
+body {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 1rem;
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* Les formulaires restent étroits, même sur un grand écran. */
+form {
+    max-width: 40rem;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+}
+
+input,
+button {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.5rem;
+    font: inherit;
+}
+
+input[type="radio"] {
+    width: auto;
+}
+
+/* Les choix d'un EnumType déplié : le bouton radio, puis son libellé, sur la même ligne. */
+input[type="radio"] + label {
+    display: inline;
+    margin: 0 1rem 0 0.25rem;
+    font-weight: normal;
+}
+
+button {
+    cursor: pointer;
+}
+
+/* Formulaire en cours d'envoi (public/js/single-submit.js) */
+button[aria-disabled="true"] {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+/* Thème de formulaire (templates/form/theme.html.twig) */
+.field {
+    margin: 0 0 1rem;
+}
+
+.form-errors,
+.upload-errors {
+    margin: 0.25rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.form-errors li,
+.alert {
+    padding: 0.5rem 1rem;
+    border-left: 4px solid #b00020;
+    background: #fdecea;
+    color: #7a0016;
+}
+
+.alert p {
+    margin: 0 0 0.5rem;
+}
+
+.notice {
+    padding: 0.5rem 1rem;
+    border-left: 4px solid #1b7a3d;
+    background: #e8f5ec;
+}
+
+.error-label {
+    font-weight: bold;
+}
+
+.field-invalid input {
+    border: 2px solid #b00020;
+}
+
+a {
+    color: #0b5cad;
+}
+
+a:focus-visible,
+input:focus-visible,
+button:focus-visible {
+    outline: 3px solid #0b5cad;
+    outline-offset: 2px;
+}
+
+/* En-tête : le nom du site, puis les liens du photographe. */
+.site-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #ccc;
+}
+
+.site-name {
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.site-header nav {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.site-header form {
+    margin: 0;
+}
+
+.link-button {
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #0b5cad;
+    text-decoration: underline;
+}
+
+.site-footer {
+    margin-top: 2rem;
+    font-size: 0.875rem;
+}
+
+.danger {
+    width: auto;
+    border: 2px solid #b00020;
+    background: #fff;
+    color: #b00020;
+}
+
+/* Grille d'albums et de photos : une colonne sur un téléphone, autant que la largeur le permet ailleurs. */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: 1rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.card figure {
+    margin: 0;
+}
+
+.card a {
+    display: block;
+    text-decoration: none;
+}
+
+/* width et height de la balise donnent la proportion : la page ne saute pas pendant le chargement. */
+.card img,
+.photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #eee;
+}
+
+.card img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.card-title {
+    display: block;
+    margin-top: 0.25rem;
+    font-weight: bold;
+}
+
+.badge {
+    display: inline-block;
+    padding: 0 0.5rem;
+    border-radius: 0.25rem;
+    background: #333;
+    color: #fff;
+    font-size: 0.875rem;
+}
+
+.photo {
+    margin: 0 0 1rem;
+}
+
+.photo img {
+    max-width: min(100%, 1600px);
+    max-height: 85vh;
+    object-fit: contain;
+}
+
+figcaption {
+    margin-top: 0.25rem;
+}

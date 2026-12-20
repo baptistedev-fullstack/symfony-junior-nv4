@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Galerie{% endblock %}
+
+{% block body %}
+    <h1>Galerie</h1>
+
+    {% if albums is empty %}
+        <p>Aucun album pour l'instant.</p>
+    {% else %}
+        <ul class="grid">
+            {% for album in albums %}
+                <li class="card">
+                    <a href="{{ path('app_gallery_album', {slug: album.slug}) }}">
+                        {% set cover = covers[album.id] %}
+                        {% if cover %}
+                            {{ include('gallery/_thumbnail.html.twig', {photo: cover, position: 1}) }}
+                        {% endif %}
+                        <span class="card-title">{{ album.title }}</span>
+                    </a>
+                    {% if album.visibility.value == 'private' %}
+                        <span class="badge">Album privé</span>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

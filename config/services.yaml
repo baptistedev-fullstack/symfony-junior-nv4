@@ -7,6 +7,8 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Fichiers envoyés : hors de public/, servis seulement par un contrôleur qui vérifie qui les demande.
+    app.storage_dir: '%kernel.project_dir%/var/storage'
 
 services:
     # default configuration for services in *this* file
@@ -21,3 +23,13 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    parameters:
+        # Vidé avant chaque test qui écrit des fichiers.
+        app.storage_dir: '%kernel.project_dir%/var/storage_test'
+
+    services:
+        # Les pages d'erreur des tests sont celles que verrait un visiteur.
+        App\Tests\VisitorErrorPageListener:
+            autoconfigure: true

@@ -10,3 +10,21 @@
 /var/
 /vendor/
 ###< symfony/framework-bundle ###
+
+###> friendsofphp/php-cs-fixer ###
+/.php-cs-fixer.php
+/.php-cs-fixer.cache
+###< friendsofphp/php-cs-fixer ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
+
+.DS_Store
+
+# Fichiers envoyés : hors du dépôt, comme hors de public/.
+/var/storage*
+
+# Toujours en dernière ligne : ignore toutes les clés de déchiffrement.
+/config/secrets/**/*.decrypt.private.php
