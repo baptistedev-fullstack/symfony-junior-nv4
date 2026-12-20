@@ -188,7 +188,7 @@ class DocsConsistencyTest extends TestCase
      */
     private function relativeLinks(string $file, bool $withInternalAnchors = false): array
     {
-        // [ \t\r\n] et non \s : après un setlocale() d'un autre test, \s reconnaît l'octet 0xA0, qui coupe un lien contenant « à ».
+        // [^)\n \t] et non \s : après un setlocale() d'un autre test, \s reconnaît l'octet 0xA0, qui coupe un lien contenant « à ».
         preg_match_all('/\]\(([^)\n \t]*)[^)]*\)/', $this->withoutFences($file), $matches);
 
         $links = [];

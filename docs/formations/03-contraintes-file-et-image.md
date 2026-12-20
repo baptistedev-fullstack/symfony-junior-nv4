@@ -123,7 +123,7 @@ new Count(min: 1, max: self::MAX_FILES, minMessage: 'Choisissez au moins une pho
    symfony console app:photos:import essai --create "$dossier/geante.png"
    ```
 
-   Le fichier pèse moins de 0,5 Mo, et la commande répond : `[REFUSÉ] 1/1 : Cette image est trop grande : 40 millions de pixels au plus.` Cet essai demande de la mémoire à PHP : si votre machine en manque, lancez plutôt le test `testHugeImageIsRejectedBeforeDecoding`.
+   Le fichier pèse moins de 0,5 Mo, et la commande répond : `[REFUSÉ] 1/1 : Cette image est trop grande : 40 millions de pixels au plus. (geante.png)` Cet essai demande de la mémoire à PHP : si votre machine en manque, lancez plutôt le test `testHugeImageIsRejectedBeforeDecoding`.
 3. Lancez les tests de cette fiche :
 
    ```bash

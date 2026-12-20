@@ -27,7 +27,7 @@ Le numéro majeur de PostgreSQL apparaît aussi dans [.env](../.env) et dans [ci
 | Plusieurs fichiers : `InputFile ...$files`, en dernier paramètre | 8.2 | [ImportPhotosCommand.php](../src/Command/ImportPhotosCommand.php) |
 | Une liste d'énumérations en option | 8.2 | [RegenerateThumbnailsCommand.php](../src/Command/RegenerateThumbnailsCommand.php) |
 | `File(extensions, mimeTypes)` : chaque liste est contrôlée seule | 8.2 | [PhotoImporter.php](../src/Photo/PhotoImporter.php), [la fiche 3](formations/03-contraintes-file-et-image.md#extensions-seul-ou-avec-mimetypes--le-changement-de-la-82) |
-| `#[RateLimit]` sur une action | 8.2 | [AdminAlbumController.php](../src/Controller/AdminAlbumController.php) |
+| `#[RateLimit]` sur une action | 8.1 | [AdminAlbumController.php](../src/Controller/AdminAlbumController.php) |
 | Les réglages sous `scheduler:`, et non plus sous `framework:` | 8.2 | [scheduler.yaml](../config/packages/scheduler.yaml) |
 | `#[AsCronTask]` avec `env` | 8.2 | [CleanupStorageCommand.php](../src/Command/CleanupStorageCommand.php) |
 

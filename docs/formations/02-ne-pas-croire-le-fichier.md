@@ -96,7 +96,7 @@ GD ne dit pas toujours non quand un fichier est abîmé. Le projet a fixé ses r
 | JPEG avec des octets en trop entre deux segments | **Accepté** | La photo est entière. Certains appareils en écrivent |
 | PNG avec un profil de couleur ICC abîmé | **Accepté** | Les pixels sont entiers. Le profil disparaît au ré-encodage |
 
-Un dernier détail, que seul le contrôle sur le vrai serveur a montré : la bibliothèque GD de votre machine et celle de l'image Docker ne réagissent pas toujours pareil. Un JPEG à la fois tronqué **et** avec des octets en trop est accepté dans Docker, et refusé sur la machine. Pour cette raison, `decodeJpeg()` relit l'image en ignorant les défauts quand GD abandonne au premier avertissement. Le cas ne change pas la sécurité : l'image est dans les deux cas ré-encodée.
+Un dernier détail, que seul le contrôle sur le vrai serveur a montré : la bibliothèque GD de votre machine et celle de l'image Docker ne réagissent pas toujours pareil. Un JPEG à la fois tronqué **et** avec des octets en trop est accepté dans Docker, et refusé sur la machine. Le GD de l'image Docker abandonne au premier défaut signalé : `decodeJpeg()` relit alors l'image en ignorant les défauts. C'est pourquoi ce JPEG tronqué avec des octets en trop passe dans Docker. Le cas ne change pas la sécurité : l'image est dans les deux cas ré-encodée.
 
 ### Le nom d'origine n'existe plus après l'envoi
 
@@ -120,7 +120,7 @@ printf '<?php echo "pwned";\n' > "$dossier/script.jpg"
    symfony console app:photos:import essai --create "$dossier/bon.jpg" "$dossier/png-nomme-jpg.jpg" "$dossier/script.jpg"
    ```
 
-   Résultat : `[OK] 1/3`, puis deux lignes `[REFUSÉ]` avec « Ce fichier n'est pas une image JPEG, PNG ou WebP. » Le code de sortie est 1, et le bon fichier est gardé.
+   Résultat : `[OK] 1/3 : bon.jpg`, puis deux lignes `[REFUSÉ]` du type `[REFUSÉ] 2/3 : Ce fichier n'est pas une image JPEG, PNG ou WebP. (png-nomme-jpg.jpg)` Le code de sortie est 1, et le bon fichier est gardé.
 2. Relancez la commande avec le seul fichier `bon.jpg` : « Cette photo est déjà dans l'album. »
 3. Cherchez du code dans le stockage :
 
@@ -135,7 +135,7 @@ printf '<?php echo "pwned";\n' > "$dossier/script.jpg"
    symfony php bin/phpunit tests/Photo/PhotoImporterTest.php --filter testLyingFilesAreRejected
    ```
 
-Pour effacer l'essai, supprimez l'album « Essai » dans l'application, ou rechargez les fixtures ([README](../../README.md#les-données-de-démonstration)). Supprimez enfin `"$dossier"`.
+Pour effacer l'essai, rechargez les fixtures ([README](../../README.md#les-données-de-démonstration)) : elles vident les tables. Supprimez enfin `"$dossier"`.
 
 ## Commandes officielles utilisées
 

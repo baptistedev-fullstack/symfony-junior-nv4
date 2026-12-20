@@ -87,7 +87,7 @@ C'est ensuite `PhotoImporter` qui refuse ce fichier seul, avec son numéro.
 #[RateLimit('photo_upload', key: 'photographe', methods: 'POST')]
 ```
 
-Il n'y a qu'un compte. La limite de [config/packages/rate_limiter.yaml](../../config/packages/rate_limiter.yaml), 30 envois par heure pour tout le site, protège le disque si le mot de passe est volé. `#[RateLimit]` s'écrit directement sur l'action : c'est un attribut de Symfony 8.2.
+Il n'y a qu'un compte. La limite de [config/packages/rate_limiter.yaml](../../config/packages/rate_limiter.yaml), 30 envois par heure pour tout le site, protège le disque si le mot de passe est volé. `#[RateLimit]` s'écrit directement sur l'action : c'est un attribut apparu en Symfony 8.1.
 
 ## À essayer
 

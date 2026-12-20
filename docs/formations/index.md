@@ -53,7 +53,7 @@ Suivez une photo, du formulaire jusqu'à l'écran. Le parcours a trois parties.
 | 4 | [src/Form/PhotoUploadType.php](../../src/Form/PhotoUploadType.php) | `Count`, et le message d'un envoi trop gros |
 | 5 | [src/Photo/PhotoImporter.php](../../src/Photo/PhotoImporter.php) | `check()` : `File`, puis `Image` avec `maxPixels` |
 | 6 | [src/Photo/ImageProcessor.php](../../src/Photo/ImageProcessor.php) | `process()` : le type réel, la rotation EXIF, le ré-encodage |
-| 7 | [src/Repository/PhotoRepository.php](../../src/Repository/PhotoRepository.php) | Le `sha256` : la même photo n'entre qu'une fois dans un album |
+| 7 | [src/Photo/PhotoImporter.php](../../src/Photo/PhotoImporter.php) | Le `sha256` des octets ré-encodés et `findOneBy()` : la même photo n'entre qu'une fois dans un album. L'index unique est dans `Photo` (étape 10) |
 | 8 | [src/Photo/PhotoStorage.php](../../src/Photo/PhotoStorage.php) | Le chemin, puis l'écriture dans un fichier temporaire et le renommage |
 | 9 | [src/Photo/ThumbnailSize.php](../../src/Photo/ThumbnailSize.php) | Les deux miniatures, créées dans la même requête |
 | 10 | [src/Entity/Photo.php](../../src/Entity/Photo.php) | La ligne : l'UUID v7, les dimensions, le `sha256`. [La migration](../../src/Migrations/Version20261218084313.php) crée la table |
