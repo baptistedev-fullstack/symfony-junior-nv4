@@ -23,6 +23,7 @@ Un formulaire qui arrive vide a un effet surprenant : le jeton CSRF a disparu av
 - [src/Form/PhotoUploadType.php](../../src/Form/PhotoUploadType.php) : le champ `photos`, la limite de 10 fichiers et `post_max_size_message`.
 - [src/Controller/AdminAlbumController.php](../../src/Controller/AdminAlbumController.php) : `upload()` lit les `UploadedFile` et les confie à `PhotoImporter`.
 - [docker/php/conf.d/uploads.ini](../../docker/php/conf.d/uploads.ini) : les limites de PHP dans l'image Docker, une par une, avec leur raison.
+- [php.ini](../../php.ini) : les mêmes limites pour la Symfony CLI, qui ne lit pas `uploads.ini`.
 - [tests/Controller/UploadTest.php](../../tests/Controller/UploadTest.php) : les envois valides, vides, trop nombreux et trop gros.
 - [tests/verifier-fichiers.sh](../../tests/verifier-fichiers.sh) : un envoi de 70 Mo sur le vrai serveur.
 

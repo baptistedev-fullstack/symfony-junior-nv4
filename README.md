@@ -73,6 +73,8 @@ symfony console doctrine:fixtures:load
 symfony serve -d
 ```
 
+Le [php.ini](php.ini) à la racine fixe les limites d'envoi de PHP (10 Mo par photo, 64 Mo par envoi) : la Symfony CLI le lit en plus du `php.ini` de votre machine, où `upload_max_filesize` vaut souvent `2M`. Voir [docs/docker.md](docs/docker.md#les-limites-denvoi-de-php).
+
 Le site répond sur <https://127.0.0.1:8000>. Cette adresse est en HTTPS : si votre navigateur se méfie du certificat, suivez [la documentation de la Symfony CLI](https://symfony.com/doc/8.2/setup/symfony_cli.html).
 
 Les tests :
@@ -207,7 +209,8 @@ Elles sont assumées à ce niveau.
 
 **Les albums :**
 
-- **Deux créations simultanées du même titre d'album** peuvent buter sur l'index unique du slug, et donner une erreur 500 pour la seconde. Avec un seul photographe, le cas est improbable.
+- **Deux créations simultanées du même titre d'album** peuvent buter sur l'index unique du slug, et donner une erreur 500 pour la seconde. Avec un seul photographe, le cas est improbable. Le slug est coupé à 130 caractères : la longueur du titre ne cause plus d'erreur.
+- **Le même fichier envoyé deux fois en même temps** peut donner une erreur 500 : les deux envois passent le contrôle des doublons, et l'index unique `photo_album_sha256` refuse le second au `flush()`. Un envoi après l'autre est refusé proprement, avec un message.
 
 **Les essais :**
 

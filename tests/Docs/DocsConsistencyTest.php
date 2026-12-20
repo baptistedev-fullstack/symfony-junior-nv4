@@ -141,7 +141,7 @@ class DocsConsistencyTest extends TestCase
         $ini = $this->read('docker/php/conf.d/uploads.ini');
         $docs = $this->read('docs/docker.md');
 
-        foreach (['upload_max_filesize', 'post_max_size', 'max_file_uploads', 'memory_limit'] as $directive) {
+        foreach (['upload_max_filesize', 'post_max_size', 'max_file_uploads', 'memory_limit', 'max_execution_time'] as $directive) {
             self::assertSame(1, preg_match(sprintf('/^%s = (\S+)$/m', $directive), $ini, $value), sprintf('uploads.ini doit fixer %s.', $directive));
             self::assertMatchesRegularExpression(
                 sprintf('/^\|\s*`%s`\s*\|\s*`%s`\s*\|/m', $directive, preg_quote($value[1], '/')),
@@ -149,6 +149,21 @@ class DocsConsistencyTest extends TestCase
                 sprintf('docker.md doit indiquer %s = %s.', $directive, $value[1]),
             );
         }
+    }
+
+    /**
+     * La Symfony CLI lit php.ini à la racine, l'image Docker lit uploads.ini : les deux doivent donner les mêmes valeurs.
+     */
+    public function testRootPhpIniMatchesDockerUploadsIni(): void
+    {
+        self::assertFileExists(self::ROOT.'/php.ini', 'La Symfony CLI lit php.ini à la racine du projet.');
+        $docker = parse_ini_string($this->read('docker/php/conf.d/uploads.ini'), false, INI_SCANNER_RAW);
+        $root = parse_ini_string($this->read('php.ini'), false, INI_SCANNER_RAW);
+
+        self::assertIsArray($docker);
+        self::assertIsArray($root);
+        self::assertNotEmpty($docker);
+        self::assertSame($docker, $root);
     }
 
     /**

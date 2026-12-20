@@ -6,6 +6,7 @@ use App\Entity\Album;
 use App\Photo\Visibility;
 use App\Repository\AlbumRepository;
 use App\Tests\GalleryTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -76,6 +77,42 @@ final class AlbumCreationTest extends WebTestCase
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('.form-errors', 'Le titre compte 120 caractères au plus.');
+    }
+
+    /**
+     * La translittération allonge le slug (120 « œ » donnent 240 lettres) : il est coupé pour tenir dans les 140
+     * caractères de la colonne, suffixe « -N » compris.
+     */
+    #[DataProvider('longTitles')]
+    public function testLongTransliteratedTitleStillFitsTheSlugColumn(string $title): void
+    {
+        $this->client->request('GET', self::URL);
+        $this->client->submitForm('Créer l\'album', ['album[title]' => $title, 'album[visibility]' => 'public']);
+
+        $this->assertResponseStatusCodeSame(303);
+        $albums = static::getContainer()->get(AlbumRepository::class);
+        $slug = $albums->findOneBy([])?->getSlug();
+        $this->assertIsString($slug);
+        $this->assertLessThanOrEqual(130, \strlen($slug));
+        $this->assertStringEndsNotWith('-', $slug);
+
+        // Un second album de même titre reçoit « -2 » et tient encore dans la colonne.
+        $this->client->request('GET', self::URL);
+        $this->client->submitForm('Créer l\'album', ['album[title]' => $title, 'album[visibility]' => 'public']);
+        $this->assertResponseStatusCodeSame(303);
+        $this->assertSame(2, $albums->count());
+        foreach ($albums->findAll() as $album) {
+            $this->assertLessThanOrEqual(140, \strlen($album->getSlug()));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function longTitles(): iterable
+    {
+        yield '120 « œ »' => [str_repeat('œ', 120)];
+        yield '120 caractères chinois' => [str_repeat('中', 120)];
     }
 
     public function testVisitorIsSentToTheLoginPage(): void

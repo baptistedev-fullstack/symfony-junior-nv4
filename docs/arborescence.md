@@ -38,6 +38,7 @@ Junior-Nv4/
 | [.gitignore](../.gitignore) | Ce que Git ne suit pas, dont `var/storage*` | Recette, puis complété |
 | [.editorconfig](../.editorconfig) | Le format des fichiers pour les éditeurs | Recette |
 | [.symfony.local.yaml](../.symfony.local.yaml) | Les réglages du serveur local de la Symfony CLI | Recette |
+| [php.ini](../php.ini) | **Les limites d'envoi de PHP pour la Symfony CLI**, mêmes valeurs que `uploads.ini`, voir [docker.md](docker.md#les-limites-denvoi-de-php) | Écrit |
 | [phpunit.dist.xml](../phpunit.dist.xml) | La configuration de PHPUnit, dont l'extension qui annule les écritures | Recette, puis complété |
 | [phpstan.dist.neon](../phpstan.dist.neon) | La configuration de PHPStan, au niveau 8 | Repris |
 | [.php-cs-fixer.dist.php](../.php-cs-fixer.dist.php) | Les règles de mise en forme | Recette |
@@ -176,7 +177,7 @@ Les fichiers `.gitignore` de `src/Controller/`, `src/Entity/`, `src/Migrations/`
 | [KernelTest.php](../tests/KernelTest.php) | Les dates relues en UTC |
 | [Config/DatabaseConfigTest.php](../tests/Config/DatabaseConfigTest.php) | Le garde-fou : PostgreSQL, et la base `app_test` |
 | [Entity/PhotoTest.php](../tests/Entity/PhotoTest.php) | L'UUID, l'UTC, le texte alternatif |
-| [Repository/PhotoRepositoryTest.php](../tests/Repository/PhotoRepositoryTest.php) | L'ordre des photos, et l'index unique |
+| [Repository/PhotoRepositoryTest.php](../tests/Repository/PhotoRepositoryTest.php) | La suppression en cascade des photos d'un album |
 | [Photo/ImageProcessorTest.php](../tests/Photo/ImageProcessorTest.php) | Ré-encodage, polyglotte, EXIF, miniatures, fichiers abîmés |
 | [Photo/PhotoImporterTest.php](../tests/Photo/PhotoImporterTest.php) | Les fichiers qui mentent, l'image géante, le doublon, l'échec du `flush()` |
 | [Photo/PhotoStorageTest.php](../tests/Photo/PhotoStorageTest.php) | Les chemins, l'écriture atomique, les droits |

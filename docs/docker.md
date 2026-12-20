@@ -25,6 +25,7 @@
 |---|---|---|
 | [Dockerfile](../Dockerfile) | Les extensions `gd` et `exif`, une vérification de GD, et `uploads.ini` | Décoder les images, voir [plus bas](#les-limites-denvoi-de-php) |
 | [docker/php/conf.d/uploads.ini](../docker/php/conf.d/uploads.ini) | Nouveau : les limites d'envoi de PHP | Accorder PHP à l'application |
+| [php.ini](../php.ini) | Nouveau : les mêmes limites, pour la Symfony CLI | Accorder PHP à l'application hors Docker |
 | [compose.yaml](../compose.yaml) | Le service `scheduler` remplace `worker`, et le volume `storage` | Voir [plus bas](#le-service-scheduler) et [le volume des photos](#le-volume-des-photos) |
 | [compose.override.yaml](../compose.override.yaml) | Plus de service `mailer` : ce niveau n'envoie aucun email | Il ne garde que le port publié de la base |
 | [.env](../.env) | Plus de `MAILER_DSN` : un seul port inutilisé reste, celui de la base | Voir [plus bas](#le-port-inutilisé-de-env) |
@@ -72,6 +73,7 @@ PHP applique ses limites **avant** Symfony ([la fiche 1](formations/01-recevoir-
 | `upload_max_filesize` | `10M` | Un fichier. Au-delà, la page dit « Fichier N : Ce fichier dépasse 10 Mo. ». PHP lit `10M` comme 10 485 760 octets, `File(maxSize: '10M')` de Symfony comme 10 000 000 : c'est Symfony qui parle entre les deux |
 | `post_max_size` | `64M` | L'envoi entier. Six photos de 10 Mo passent. Au-delà, le formulaire arrive vide et affiche le message de taille |
 | `max_file_uploads` | `20` | Volontairement au-dessus des 10 fichiers permis. À 10, PHP jetterait le 11e fichier sans rien dire, et `Count(max: 10)` ne servirait jamais |
+| `max_execution_time` | `120` | Les miniatures sont créées pendant l'envoi : environ 1,4 s par photo de 40 millions de pixels sur Apple Silicon, soit 14 s pour 10 photos. Une machine plus lente approche les 30 s de PHP par défaut, et la requête finirait en erreur 500 en plein envoi |
 | `memory_limit` | `512M` | Une photo de 40 millions de pixels tournée par l'EXIF demande 318 Mo au pic mesuré. À 256M, elle donnait une erreur 500 |
 
 Deux autres réglages évitent une erreur 500 : `display_startup_errors = Off` et `log_errors = On`. Quand `post_max_size` est dépassé, PHP écrit un avertissement avant les en-têtes. S'il l'affichait, Symfony ne pourrait plus répondre. Il va dans le journal : `docker compose logs app`. C'est le contrôle de [verifier-fichiers.sh](../tests/verifier-fichiers.sh) qui a trouvé ce défaut : il n'existait ni sur la machine ni dans les tests PHPUnit.
@@ -82,7 +84,7 @@ Pour lire ce que PHP applique dans le conteneur :
 docker compose exec app php -r 'foreach (["upload_max_filesize", "post_max_size", "max_file_uploads", "memory_limit"] as $k) echo $k, " = ", ini_get($k), "\n";'
 ```
 
-Ces valeurs sont celles de l'image Docker. Sur votre machine, `symfony php` utilise votre propre `php.ini` : `post_max_size` y vaut souvent `8M`. Les tests s'en accommodent.
+Ces valeurs sont celles de l'image Docker. Sur votre machine, PHP lirait votre propre `php.ini`, où `upload_max_filesize` vaut souvent `2M` et `post_max_size` `8M` : une photo de 3 Mo serait refusée. Le projet a donc aussi un [php.ini](../php.ini) à la racine, que la Symfony CLI lit en plus de celui de votre machine (`symfony serve` comme `symfony php`). Il a les mêmes valeurs que `uploads.ini`, et un test le vérifie. Dans l'image, le `php.ini` est copié avec le reste du dépôt dans `/app`, le dossier de travail : FrankenPHP le lit aussi (mesuré avec `php_ini_loaded_file()`), puis `uploads.ini`. Les deux ont les mêmes valeurs, donc rien ne change. Le `php.ini` n'est lu ni par `php` en ligne de commande dans le conteneur, ni par la Symfony CLI pour autre chose que PHP de votre machine. Pour vérifier sur votre machine : `symfony php -i | grep upload_max_filesize`.
 
 ## L'image et GD
 

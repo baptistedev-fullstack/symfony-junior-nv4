@@ -29,6 +29,9 @@ use Symfony\Component\String\Slugger\AsciiSlugger;
 #[IsGranted('ROLE_PHOTOGRAPHER')]
 final class AdminAlbumController extends AbstractController
 {
+    /** Longueur du slug avant le suffixe « -N » : la colonne a 140 caractères. */
+    private const int SLUG_BASE_LENGTH = 130;
+
     #[Route('/gestion/albums/nouveau', name: 'app_admin_album_new', methods: ['GET', 'POST'])]
     public function new(Request $request, AlbumRepository $albums, EntityManagerInterface $entityManager, ClockInterface $clock): Response
     {
@@ -131,7 +134,10 @@ final class AdminAlbumController extends AbstractController
      */
     private function uniqueSlug(string $title, AlbumRepository $albums): string
     {
-        $base = new AsciiSlugger('fr')->slug($title)->lower()->toString();
+        // La translittération allonge le titre (120 « œ » donnent 240 lettres). On coupe à 130 : la colonne a 140
+        // caractères, et le suffixe « -N » doit y tenir. Un tiret final, laissé par la coupe, est retiré.
+        // truncate() doit couper net (cut: true, le défaut) : avec cut: false, un slug sans espace resterait entier.
+        $base = new AsciiSlugger('fr')->slug($title)->lower()->truncate(self::SLUG_BASE_LENGTH)->trimEnd('-')->toString();
         // Un titre sans lettre ni chiffre (« 🌊 !! ») ne donne aucun slug.
         if ('' === $base) {
             $base = 'album';
