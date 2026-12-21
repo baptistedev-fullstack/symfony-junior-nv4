@@ -241,7 +241,7 @@ Elles sont assumées à ce niveau.
 ## Navigation dans le parcours
 
 - Niveau précédent : [symfony-junior-nv3](https://github.com/baptistedev-fullstack/symfony-junior-nv3).
-- Niveau suivant : [symfony-junior-nv5](https://github.com/baptistedev-fullstack/symfony-junior-nv5) (à venir).
+- Niveau suivant : [symfony-junior-nv5](https://github.com/baptistedev-fullstack/symfony-junior-nv5).
 
 ## Licence
 
