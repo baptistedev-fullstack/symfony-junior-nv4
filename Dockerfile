@@ -4,7 +4,7 @@
 # L'image de production vient à un niveau suivant.
 #
 # La même image sert au site (app) et au Scheduler (scheduler) : voir compose.yaml.
-FROM dunglas/frankenphp:1.13.5-php8.5.12-trixie
+FROM dunglas/frankenphp:1.14.3-php8.5.14-trixie
 
 # intl : dates en français. pdo_pgsql : pilote PostgreSQL. pcov : mesure de la couverture des tests.
 # pcntl : sans elle, le scheduler ne reçoit pas le signal d'arrêt, et Docker le tue au bout de 10 secondes.
