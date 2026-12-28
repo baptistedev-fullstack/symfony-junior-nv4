@@ -166,6 +166,7 @@ Les fichiers `.gitignore` de `src/Controller/`, `src/Entity/`, `src/Migrations/`
 | Fichier | Rôle |
 |---|---|
 | [bootstrap.php](../tests/bootstrap.php) | Le démarrage des tests (recette) |
+| [TrustedHostsTest.php](../tests/TrustedHostsTest.php) | Un hôte inconnu est refusé, les deux noms locaux sont acceptés |
 | [object-manager.php](../tests/object-manager.php) | Ce que PHPStan lance pour connaître les types de Doctrine |
 | [ImageFactory.php](../tests/ImageFactory.php) | Les images de test, dessinées par GD : JPEG, PNG, WebP, script renommé, polyglotte, image géante |
 | [StorageTrait.php](../tests/StorageTrait.php) et [GalleryTrait.php](../tests/GalleryTrait.php) | Vider `var/storage_test` ; créer albums et photos |
