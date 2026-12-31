@@ -11,6 +11,12 @@ FROM dunglas/frankenphp:1.14.3-php8.5.14-trixie
 # gd : décode et ré-encode chaque photo. exif : lit l'orientation des photos de téléphone.
 RUN install-php-extensions @composer intl zip pdo_pgsql pcntl pcov gd exif
 
+# En-têtes du noyau, venus de l'image de base : Debian en a corrigé les failles après sa construction. À retirer quand une
+# base plus récente les contient.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends --only-upgrade linux-libc-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 # Sans le support JPEG ou WebP, GD refuserait ces formats au premier envoi : la construction s'arrête ici.
 RUN php -r '$gd = gd_info(); foreach (["JPEG Support", "PNG Support", "WebP Support"] as $f) { if (true !== ($gd[$f] ?? false)) { fwrite(STDERR, "GD sans $f\n"); exit(1); } } echo "GD : JPEG, PNG et WebP\n";'
 
