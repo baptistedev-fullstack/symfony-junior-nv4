@@ -21,6 +21,8 @@ Le numéro majeur de PostgreSQL apparaît aussi dans [.env](../.env) et dans [ci
 
 **Un paquet du système n'a pas de version figée : `linux-libc-dev`.** Il vient de l'image de base et contient des fichiers du noyau Linux, utiles à la compilation. Des failles y ont été corrigées après la construction de cette image. Le `Dockerfile` installe donc la version la plus récente, celle du jour de la construction. La ligne est à retirer quand une image de base plus récente contient la correction.
 
+**Des failles connues restent dans l'image de PostgreSQL.** Relevé du 2 janvier 2027, avec Trivy : des failles graves y sont signalées, alors que c'est la version la plus récente de cette image. Pour PostgreSQL, presque toutes viennent de `gosu`, un petit outil qui ne sert qu'au démarrage. Il faut attendre que leurs auteurs publient une image corrigée, puis la mettre à jour ici.
+
 ## Ce que ce niveau utilise de nouveau
 
 | Nouveauté | Depuis | Où |
@@ -43,26 +45,26 @@ Beaucoup d'exemples sur Internet écrivent encore `framework: scheduler:`. Avec 
 | `doctrine/doctrine-migrations-bundle` | 4.0.1 | Les migrations |
 | `doctrine/orm` | 3.8.0 | L'ORM : les entités `Album` et `Photo`, leurs dépôts et l'`EntityManager` |
 | `dragonmantank/cron-expression` | v3.6.1 | La lecture de `15 3 * * *`, voir [la fiche 7](formations/07-scheduler.md) |
-| `symfony/asset` | v8.2.2 | Les adresses des fichiers publics (`css/`, `js/`) |
-| `symfony/clock` | v8.2.0 | L'heure courante, que les tests peuvent fixer, et le type `DatePoint` |
-| `symfony/console` | v8.2.2 | **Les commandes invocables, `InputFile`**, voir [la fiche 6](formations/06-commandes-console.md) |
-| `symfony/dotenv` | v8.2.2 | La lecture des fichiers `.env` |
+| `symfony/asset` | v8.2.3 | Les adresses des fichiers publics (`css/`, `js/`) |
+| `symfony/clock` | v8.2.3 | L'heure courante, que les tests peuvent fixer, et le type `DatePoint` |
+| `symfony/console` | v8.2.3 | **Les commandes invocables, `InputFile`**, voir [la fiche 6](formations/06-commandes-console.md) |
+| `symfony/dotenv` | v8.2.3 | La lecture des fichiers `.env` |
 | `symfony/flex` | v2.12.0 | Le plugin Composer qui applique les recettes |
-| `symfony/form` | v8.2.2 | Les formulaires d'album et d'envoi |
-| `symfony/framework-bundle` | v8.2.2 | Le cœur de Symfony |
-| `symfony/messenger` | v8.2.2 | Le transport du Scheduler, voir [la fiche 7](formations/07-scheduler.md) |
-| `symfony/mime` | v8.2.2 | **La détection du type réel d'un fichier**, voir [la fiche 2](formations/02-ne-pas-croire-le-fichier.md) |
-| `symfony/rate-limiter` | v8.2.1 | La limite de 30 envois par heure |
+| `symfony/form` | v8.2.3 | Les formulaires d'album et d'envoi |
+| `symfony/framework-bundle` | v8.2.3 | Le cœur de Symfony |
+| `symfony/messenger` | v8.2.3 | Le transport du Scheduler, voir [la fiche 7](formations/07-scheduler.md) |
+| `symfony/mime` | v8.2.3 | **La détection du type réel d'un fichier**, voir [la fiche 2](formations/02-ne-pas-croire-le-fichier.md) |
+| `symfony/rate-limiter` | v8.2.3 | La limite de 30 envois par heure |
 | `symfony/runtime` | v8.2.1 | Le démarrage de l'application depuis `public/index.php` |
-| `symfony/scheduler` | v8.2.2 | **La tâche de nettoyage nocturne**, voir [la fiche 7](formations/07-scheduler.md) |
-| `symfony/security-bundle` | v8.2.2 | La connexion, les rôles et `AlbumVoter` |
-| `symfony/translation` | v8.2.2 | Les messages de Symfony en français |
-| `symfony/twig-bundle` | v8.2.1 | L'intégration de Twig |
-| `symfony/uid` | v8.2.1 | L'UUID v7 des photos |
-| `symfony/validator` | v8.2.2 | **`File` et `Image`**, voir [la fiche 3](formations/03-contraintes-file-et-image.md) |
-| `symfony/yaml` | v8.2.2 | La lecture des fichiers YAML |
-| `twig/extra-bundle` | v3.31.0 | Le chargement des extensions de Twig |
-| `twig/intl-extra` | v3.31.0 | Les filtres de dates en français |
+| `symfony/scheduler` | v8.2.3 | **La tâche de nettoyage nocturne**, voir [la fiche 7](formations/07-scheduler.md) |
+| `symfony/security-bundle` | v8.2.3 | La connexion, les rôles et `AlbumVoter` |
+| `symfony/translation` | v8.2.3 | Les messages de Symfony en français |
+| `symfony/twig-bundle` | v8.2.3 | L'intégration de Twig |
+| `symfony/uid` | v8.2.3 | L'UUID v7 des photos |
+| `symfony/validator` | v8.2.3 | **`File` et `Image`**, voir [la fiche 3](formations/03-contraintes-file-et-image.md) |
+| `symfony/yaml` | v8.2.3 | La lecture des fichiers YAML |
+| `twig/extra-bundle` | v3.32.0 | Le chargement des extensions de Twig |
+| `twig/intl-extra` | v3.32.0 | Les filtres de dates en français |
 
 ## Paquets de développement (`require-dev`)
 
@@ -70,17 +72,17 @@ Beaucoup d'exemples sur Internet écrivent encore `framework: scheduler:`. Avec 
 |---|---|---|
 | `dama/doctrine-test-bundle` | v8.8.0 | L'annulation des écritures en base après chaque test |
 | `doctrine/doctrine-fixtures-bundle` | 4.3.1 | La commande `doctrine:fixtures:load`, qui **vide les tables des entités** avant de les remplir |
-| `friendsofphp/php-cs-fixer` | v3.95.33 | La mise en forme du code |
+| `friendsofphp/php-cs-fixer` | v3.96.2 | La mise en forme du code |
 | `phpstan/extension-installer` | 1.4.4 | Le chargement automatique des extensions de PHPStan |
-| `phpstan/phpstan` | 2.4.0 | L'analyse du code sans l'exécuter |
-| `phpstan/phpstan-doctrine` | 2.1.9 | Ce que PHPStan doit savoir de Doctrine |
+| `phpstan/phpstan` | 2.4.1 | L'analyse du code sans l'exécuter |
+| `phpstan/phpstan-doctrine` | 2.1.10 | Ce que PHPStan doit savoir de Doctrine |
 | `phpstan/phpstan-symfony` | 2.1.3 | Ce que PHPStan doit savoir de Symfony |
-| `phpunit/phpunit` | 13.5.4 | Le lancement des tests |
-| `symfony/browser-kit` | v8.2.2 | Le navigateur simulé des tests |
-| `symfony/css-selector` | v8.2.1 | Les sélecteurs CSS dans les assertions |
+| `phpunit/phpunit` | 13.5.7 | Le lancement des tests |
+| `symfony/browser-kit` | v8.2.3 | Le navigateur simulé des tests |
+| `symfony/css-selector` | v8.2.3 | Les sélecteurs CSS dans les assertions |
 | `symfony/maker-bundle` | 1.68.0 | Les commandes `make:*` |
 | `symfony/stopwatch` | v8.2.0 | Les durées affichées par le Profiler |
-| `symfony/web-profiler-bundle` | v8.2.2 | La barre de debug et le Profiler |
+| `symfony/web-profiler-bundle` | v8.2.3 | La barre de debug et le Profiler |
 
 `pcov`, qui mesure la couverture, et `pcntl`, qui permet au Scheduler de s'arrêter proprement, sont des extensions de PHP. Le [Dockerfile](../Dockerfile) les installe dans l'image. Dans la CI, `setup-php` installe `pcov` pour le job `quality`.
 
